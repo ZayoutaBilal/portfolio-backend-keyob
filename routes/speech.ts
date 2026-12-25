@@ -19,6 +19,16 @@ const VOICES = new Map([
     ["ar", { model: "canopylabs/orpheus-arabic-saudi", voice: "fahad" }]
 ]);
 
+/** The sound comes as a stream that doesn't know its own length, and not every browser opens a file like that. */
+const withLength = (wav: Buffer) => {
+    const data = wav.indexOf("data", 12);
+    if (data > 0) {
+        wav.writeUInt32LE(wav.length - 8, 4);
+        wav.writeUInt32LE(wav.length - data - 8, data + 4);
+    }
+    return wav;
+};
+
 router.post("/", async (req, res) => {
     const { text, language = "en" } = req.body ?? {};
     const voice = VOICES.get(language);
@@ -29,7 +39,7 @@ router.post("/", async (req, res) => {
 
     try {
         const speech = await groq.audio.speech.create({ ...voice, input: text, response_format: "wav" });
-        res.type("audio/wav").send(Buffer.from(await speech.arrayBuffer()));
+        res.type("audio/wav").send(withLength(Buffer.from(await speech.arrayBuffer())));
     } catch (error) {
         const status = error instanceof Groq.APIError ? error.status : undefined;
         console.error("Speech error", status, error instanceof Error ? error.message : error);
