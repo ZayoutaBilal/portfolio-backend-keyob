@@ -24,6 +24,7 @@ app.use(cors({
     ], // frontend URL
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
+    maxAge: 7200, // browsers ask for permission once instead of before every request
 }));
 app.use(express.json());
 app.use(cookieParser());
